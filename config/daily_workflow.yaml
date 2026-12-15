@@ -1,0 +1,116 @@
+# 일일 업무 플로우 (워크플로 엔진 정의 원본) — 문서 04 §8
+# 상태 전이는 엔진(코드)이 수행, Agent는 산출물 생성/검사만 수행
+version: 1.0
+timezone: Asia/Seoul
+
+jobs:
+  - id: data_close
+    cron: "30 0 * * *"
+    agents: [GOV.RECON, GOV.FINOPS, ANA.REVENUE, ANA.TRAFFIC]
+    outputs: [metrics_daily, cost_ledger_close]
+    gate: {check: no_missing_sources, on_fail: retry_2h_then_flag_estimated}
+
+  - id: research
+    cron: "0 5 * * *"
+    agents: [RES.TREND.YT, RES.TREND.GOOGLE, RES.TREND.NAVER, RES.KW.LONGTAIL, RES.KW.VOLUME, RES.KW.DIFFICULTY, RES.KW.SEOOPP]
+    outputs: [opportunity_cards]
+    budget_krw: 3000
+    gate: {check: dedupe_against_archive}
+
+  - id: planning
+    cron: "0 6 * * *"
+    depends_on: [research, data_close]
+    agents: [PLAN.CONTENT, CEO.COS]
+    outputs: [daily_plan, tasks]
+    approval: R1     # 예산·용량 범위 내 자동결재, 초과 시 R3
+    gate: {check: within_budget_and_capacity}
+
+  - id: production
+    cron: "0 7 * * *"
+    depends_on: [planning]
+    fan_out: tasks.where(type in [blog.write, tistory.write, shorts.script, shorts.video])
+    per_task:
+      sla_minutes: 60
+      max_retries: 3
+      self_check: true
+    outputs: [artifacts]
+
+  - id: ceo_brief
+    cron: "30 7 * * *"
+    agents: [CEO.BRIEFING, CEO.APPROVAL]
+    outputs: [daily_brief, approval_inbox]
+    sla: {must_send_by: "07:30"}
+
+  - id: review_gates
+    trigger: on_artifact_self_checked
+    agents: [GOV.QA, GOV.ORIGINALITY, GOV.COMPLIANCE]
+    mode: parallel
+    rule: all_must_pass
+    on_fail: {to: REVISION, max_loops: 2, then: ESCALATE_R2}
+    sla_minutes: 30
+
+  - id: approval
+    trigger: on_all_gates_pass
+    agent: CEO.APPROVAL
+    rules_file: config/approval_matrix.yaml
+
+  - id: publish
+    cron: "0 11 * * *"
+    depends_on: [approval]
+    agents: [BLOG.PUBLISHER, TIS.PUBLISHER, SH.PUBLISHER]
+    pre_publish_checks: [disclosure_present_at_top, ai_disclosure_set, license_meta_complete, link_whitelist]
+    credentials: issued_per_approved_task_only
+
+  - id: distribution
+    cron: "0 13 * * *"
+    agents: [TRF.SEO, TRF.SOCIAL]
+    outputs: [index_requests, social_posts]
+
+  - id: affiliate
+    cron: "0 15 * * *"
+    agents: [AFF.OFFER, AFF.RANKING]
+    gate: {check: link_validity_and_disclosure}
+
+  - id: measure
+    cron: "0 18 * * *"
+    agents: [ANA.TRAFFIC, ANA.REVENUE]
+    windows: [D+1, D+7, D+30]
+
+  - id: kpi
+    cron: "0 20 * * *"
+    agents: [PMO.KPI, ANA.PERF, PMO.RISK]
+    outputs: [agent_scorecards, anomalies]
+
+  - id: brief_draft
+    cron: "0 21 * * *"
+    agents: [CEO.BRIEFING]
+    outputs: [daily_brief_draft]
+    note: "최종본은 익일 07:30 (야간 수익 데이터 반영)"
+
+  - id: reflection_backup
+    cron: "0 22 * * *"
+    agents: [KNW.MEMORY, KNW.DOC]
+    outputs: [lessons, backups]
+
+  - id: weekly_review
+    cron: "0 8 * * 1"
+    agents: [CEO.BRIEFING, CEO.COS, GOV.AUDIT]
+    approval: R3   # 다음 주 계획
+
+  - id: youtube_weekly_cycle
+    phase: 3
+    steps:
+      - {day: MON, task: topic_confirm, approval: R2}
+      - {day: TUE-WED, task: script_and_production}
+      - {day: THU, task: review_gates}
+      - {day: FRI, task: approval_and_upload, approval: R3}
+
+continuous_monitors:
+  - {agent: CEO.RISKMON, interval_minutes: 60, escalation: R4}
+  - {agent: GOV.SECURITY, interval_minutes: 30, escalation: R4}
+  - {agent: GOV.FINOPS, interval_minutes: 15, rule: "hourly_spend > 5x avg -> stop agent (R4)"}
+  - {agent: OPS.RELIABILITY, interval_minutes: 5, rule: "3 steps no progress -> replan; 3 failures -> escalate"}
+
+kill_switch:
+  effect: revoke_all_publish_and_spend_credentials
+  release: CEO_only

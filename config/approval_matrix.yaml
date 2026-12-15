@@ -1,0 +1,96 @@
+# 결재 등급 · 위임전결 규정 (Approval Router 규칙 원본)
+# 문서: docs/04_업무할당_결재_관리_프로세스.md §4
+version: 1.0
+currency: KRW
+timezone: Asia/Seoul
+
+levels:
+  R0:
+    name: 내부 작업
+    approver: none
+    examples: [research, analysis, draft, internal_doc]
+    post_action: ledger_log
+  R1:
+    name: 표준 변경(사전승인·후결)
+    approver: approval_router   # 규칙 기반 자동결재
+    requires_all_gates_pass: true
+    post_action: [daily_brief_listing, audit_sampling_5pct]
+  R2:
+    name: 일반 변경(팀장 결재)
+    approver: [team_lead_agent, chief_of_staff]
+    sla_hours: 2
+    on_timeout: delegate_to_chief_of_staff
+  R3:
+    name: 중요 사안(CEO 결재)
+    approver: CEO
+    sla_hours: 24
+    urgent_sla_hours: 4
+    requires_2fa: true
+    one_time_token: true
+  R4:
+    name: 긴급(선조치 후보고)
+    approver: auto_action
+    notify: CEO_push_immediately
+    ratification_hours: 24
+    on_no_ratification: keep_action
+
+# 결재 등급 자동 판정 규칙 — 위에서부터 평가, 가장 높은 등급 적용
+rules:
+  - id: gate_fail_block
+    when: "any(review_gates.result == 'FAIL')"
+    then: BLOCK          # 어떤 등급으로도 상신 불가
+  - id: external_publication
+    when: "output.is_external_publication"
+    then: R1
+  - id: unapproved_template
+    when: "task.template_version not in approved_templates"
+    then: R2
+  - id: new_topic_cluster
+    when: "content.topic_cluster not in established_clusters"
+    then: R2
+  - id: cost_mid
+    when: "cost_krw > 10000"
+    then: R2
+  - id: cost_high
+    when: "cost_krw > 50000 or month_budget_used_ratio > 0.9"
+    then: R3
+  - id: ymyl
+    when: "content.is_ymyl"
+    then: R3
+  - id: legal_account_actions
+    when: "action in ['account_create','contract_sign','terms_accept','payment_method','channel_delete','affiliate_join','personal_data_collection_start']"
+    then: R3
+  - id: bootstrap_first_30
+    when: "channel.approved_publication_count < 30"
+    then: R3
+  - id: strategy_change
+    when: "action in ['monthly_goal_set','kpi_change','new_channel','new_revenue_source','phase_transition','brand_guide_change']"
+    then: R3
+  - id: agent_ops_change
+    when: "action in ['agent_activate','agent_dormant','autonomy_upgrade','model_major_change','prompt_major_change']"
+    then: R3
+  - id: critical_incident
+    when: "incident.severity == 'critical'"
+    then: R4
+
+# CEO 무응답 시 기본 동작
+default_actions:
+  content_publication: {action: ON_HOLD, expire_hours: 48}
+  spending: {action: AUTO_REJECT}
+  risk_response: {action: KEEP_R4_ACTION}
+  strategy_change: {action: KEEP_CURRENT}
+
+reject_reason_codes: [R-QUALITY, R-STRATEGY, R-COST, R-RISK, R-TIMING, R-OTHER]
+max_resubmissions: 1
+sop_revision_trigger: {same_reason_code_count: 3, window_days: 30}
+
+# 자율도 단계 (업무 유형별)
+autonomy:
+  A0: {name: shadow, publish: human}
+  A1: {name: 전수결재, level: R3, promote_when: "30 consecutive approvals without edits"}
+  A2: {name: 팀장결재, level: R2, promote_when: "4 weeks no incident and QA first-pass >= 0.9"}
+  A3: {name: 자동결재+샘플감사, level: R1, promote_when: "8 weeks audit sample violations == 0"}
+  demote_on_incident: one_level_immediately
+
+ceo_time_budget_minutes: {daily: 30, weekly_review: 20, monthly_report: 60}
+ceo_max_r3_per_day: 10

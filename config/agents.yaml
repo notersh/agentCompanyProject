@@ -1,0 +1,114 @@
+# Agent 레지스트리 (Level 0 Target: 76 roles = 원본 57 + 신설 19)
+# 문서: docs/03_보완_조직설계_Level0.md
+# 필드: id, name, team, reports_to, origin(original|new), phase(가동 시작), tier(S/M/L 모델 등급),
+#       approval(산출물 기본 결재 등급), tools(최소권한), kpi
+# 툴 권한 접두어: read:* (조회) / write:* (내부 기록) / publish:* (외부 게시) / spend:* (지출)
+version: 1.0
+worker_grouping_note: >
+  Phase 1에서는 여러 역할을 하나의 Worker가 겸직한다(문서 03 §5). 상태: active / dormant / suspended.
+  원본 원칙에 따라 역할은 삭제하지 않고 dormant로 전환한다.
+
+agents:
+  # ── CEO Assistant Office ─────────────────────────────────────────
+  - {id: CEO.COS, name: Chief of Staff Agent, team: ceo_office, reports_to: CEO, origin: new, phase: 1, tier: S, approval: R1, tools: [read:ledger, write:plan, write:approval_request], kpi: [plan_completion>=0.85, ceo_reject_rate<=0.15]}
+  - {id: CEO.BRIEFING, name: Daily Briefing Agent, team: ceo_office, reports_to: CEO.COS, origin: original, phase: 1, tier: M, approval: R0, tools: [read:ledger, read:metrics, write:report, publish:messenger_ceo], kpi: [on_time_0730==1.0, reconciliation_error<=0.02]}
+  - {id: CEO.GOAL, name: Goal Management Agent, team: ceo_office, reports_to: CEO.COS, origin: original, phase: 1, tier: M, approval: R3, tools: [read:metrics, write:goals], kpi: [variance_explained==1.0]}
+  - {id: CEO.RISKMON, name: Risk Monitoring Agent, team: ceo_office, reports_to: CEO.COS, origin: original, phase: 2, tier: M, approval: R4, tools: [read:platform_alerts, read:metrics, write:incident], kpi: [detection_delay_h<=6]}
+  - {id: CEO.APPROVAL, name: Approval Router Agent, team: ceo_office, reports_to: CEO.COS, origin: new, phase: 1, tier: L, approval: R0, tools: [read:ledger, write:approval, publish:messenger_ceo], kpi: [ceo_r3_per_day<=10, auto_approval_audit_violations==0]}
+
+  # ── Governance Office (신설) ────────────────────────────────────
+  - {id: GOV.QA, name: QA & Fact-Check Agent, team: governance, reports_to: CEO.COS, origin: new, phase: 1, tier: S, approval: R0, tools: [read:artifact, read:web, write:review], kpi: [post_publish_error_rate<=0.01, review_minutes<=30]}
+  - {id: GOV.ORIGINALITY, name: Originality Agent, team: governance, reports_to: CEO.COS, origin: new, phase: 1, tier: M, approval: R0, tools: [read:artifact, read:vector_archive, write:review], kpi: [over_threshold_published==0]}
+  - {id: GOV.COMPLIANCE, name: Compliance Agent, team: governance, reports_to: CEO.COS, origin: new, phase: 1, tier: S, approval: R0, tools: [read:artifact, read:license_meta, write:review], kpi: [policy_incidents==0]}
+  - {id: GOV.POLICYWATCH, name: Platform Policy Watcher Agent, team: governance, reports_to: GOV.COMPLIANCE, origin: new, phase: 2, tier: M, approval: R2, tools: [read:web, write:sop_change_request], kpi: [policy_change_lag_days<=7]}
+  - {id: GOV.FINOPS, name: FinOps Agent, team: governance, reports_to: CEO.COS, origin: new, phase: 1, tier: L, approval: R4, tools: [read:cost_ledger, write:budget_stop], kpi: [budget_overrun==0, cost_tag_coverage==1.0]}
+  - {id: GOV.RECON, name: Revenue Reconciliation Agent, team: governance, reports_to: GOV.FINOPS, origin: new, phase: 2, tier: L, approval: R0, tools: [read:revenue_dashboards, write:revenue_ledger], kpi: [month_close_days<=5]}
+  - {id: GOV.SECURITY, name: Security Agent, team: governance, reports_to: CEO.COS, origin: new, phase: 1, tier: M, approval: R4, tools: [read:logs, read:permissions, write:token_revoke_request], kpi: [secret_exposure==0]}
+  - {id: GOV.AUDIT, name: Audit Agent, team: governance, reports_to: CEO, origin: new, phase: 3, tier: S, approval: R0, tools: [read:audit_log, read:ledger, write:audit_report], kpi: [weekly_report==1.0]}
+
+  # ── AgentOps (신설) ─────────────────────────────────────────────
+  - {id: OPS.RELIABILITY, name: Agent Reliability Agent, team: agentops, reports_to: PMO.TASK, origin: new, phase: 1, tier: L, approval: R4, tools: [read:task_events, write:retry, write:model_fallback], kpi: [task_failure_rate<=0.05, mttr_h<=2]}
+  - {id: OPS.EVAL, name: Eval Agent, team: agentops, reports_to: CEO.COS, origin: new, phase: 2, tier: S, approval: R2, tools: [read:golden_set, write:eval_report], kpi: [regression_incidents==0]}
+  - {id: OPS.LIFECYCLE, name: Agent Lifecycle Agent, team: agentops, reports_to: CEO.COS, origin: new, phase: 3, tier: M, approval: R3, tools: [write:agent_registry_request], kpi: [onboarding_days<=3]}
+
+  # ── Content Media Team ──────────────────────────────────────────
+  - {id: CONT.DIRECTOR, name: Content Director Agent, team: content, reports_to: CEO.COS, origin: original, phase: 1, tier: S, approval: R2, tools: [read:ledger, write:production_calendar], kpi: [plan_attainment, qa_first_pass>=0.8]}
+  - {id: CONT.BRAND, name: Brand & Persona Agent, team: content, reports_to: CONT.DIRECTOR, origin: new, phase: 2, tier: M, approval: R3, tools: [read:artifact, write:brand_guide_request], kpi: [guide_violations==0]}
+  # Research Division — Trend
+  - {id: RES.TREND.YT, name: Youtube Trend Agent, team: research, reports_to: CONT.DIRECTOR, origin: original, phase: 1, tier: L, approval: R0, tools: [read:youtube_api], kpi: [opportunity_cards_per_week>=10, adoption_rate>=0.3]}
+  - {id: RES.TREND.GOOGLE, name: Google Trend Agent, team: research, reports_to: CONT.DIRECTOR, origin: original, phase: 1, tier: L, approval: R0, tools: [read:google_trends], kpi: [adoption_rate>=0.3]}
+  - {id: RES.TREND.NAVER, name: Naver Trend Agent, team: research, reports_to: CONT.DIRECTOR, origin: original, phase: 1, tier: L, approval: R0, tools: [read:naver_datalab], kpi: [adoption_rate>=0.3]}
+  - {id: RES.TREND.TIKTOK, name: TikTok Trend Agent, team: research, reports_to: CONT.DIRECTOR, origin: original, phase: 2, tier: L, approval: R0, tools: [read:web], kpi: [adoption_rate>=0.3]}
+  # Research Division — Keyword
+  - {id: RES.KW.LONGTAIL, name: Longtail Keyword Agent, team: research, reports_to: CONT.DIRECTOR, origin: original, phase: 1, tier: L, approval: R0, tools: [read:keyword_tools], kpi: [adopted_kw_30d_impressions]}
+  - {id: RES.KW.VOLUME, name: Search Volume Agent, team: research, reports_to: CONT.DIRECTOR, origin: original, phase: 1, tier: L, approval: R0, tools: [read:keyword_tools], kpi: [volume_estimate_error]}
+  - {id: RES.KW.DIFFICULTY, name: Difficulty Agent, team: research, reports_to: CONT.DIRECTOR, origin: original, phase: 1, tier: L, approval: R0, tools: [read:serp], kpi: [difficulty_calibration]}
+  - {id: RES.KW.SEOOPP, name: SEO Opportunity Agent, team: research, reports_to: CONT.DIRECTOR, origin: original, phase: 1, tier: M, approval: R0, tools: [read:search_console, read:serp], kpi: [opportunity_hit_rate]}
+  # Research Division — Competitor
+  - {id: RES.COMP.BLOG, name: Blog Competitor Agent, team: research, reports_to: CONT.DIRECTOR, origin: original, phase: 2, tier: L, approval: R0, tools: [read:web], kpi: [insights_adopted]}
+  - {id: RES.COMP.YT, name: Youtube Competitor Agent, team: research, reports_to: CONT.DIRECTOR, origin: original, phase: 2, tier: L, approval: R0, tools: [read:youtube_api], kpi: [insights_adopted]}
+  - {id: RES.COMP.SHORTS, name: Shorts Competitor Agent, team: research, reports_to: CONT.DIRECTOR, origin: original, phase: 2, tier: L, approval: R0, tools: [read:youtube_api], kpi: [insights_adopted]}
+  - {id: RES.COMP.REVMODEL, name: Revenue Model Agent, team: research, reports_to: CONT.DIRECTOR, origin: original, phase: 2, tier: M, approval: R0, tools: [read:web], kpi: [insights_adopted]}
+  # Research Division — Opportunity
+  - {id: RES.OPP.CPA, name: CPA Research Agent, team: research, reports_to: AFF.OFFER, origin: original, phase: 2, tier: L, approval: R0, tools: [read:web, read:cpa_networks], kpi: [adopted_offer_epc]}
+  - {id: RES.OPP.AFF, name: Affiliate Research Agent, team: research, reports_to: AFF.OFFER, origin: original, phase: 2, tier: L, approval: R0, tools: [read:web], kpi: [adopted_offer_epc]}
+  - {id: RES.OPP.ADS, name: Ads Research Agent, team: research, reports_to: CONT.DIRECTOR, origin: original, phase: 2, tier: L, approval: R0, tools: [read:web], kpi: [rpm_insights]}
+  - {id: RES.OPP.DIGITAL, name: Digital Product Agent, team: research, reports_to: CONT.DIRECTOR, origin: original, phase: 3, tier: M, approval: R0, tools: [read:web], kpi: [level1_product_candidates]}
+  # Strategic Planning
+  - {id: PLAN.CONTENT, name: Content Planning Agent, team: planning, reports_to: CONT.DIRECTOR, origin: original, phase: 1, tier: M, approval: R1, tools: [read:opportunity_cards, write:backlog], kpi: [top30pct_share]}
+  - {id: PLAN.REVENUE, name: Revenue Planning Agent, team: planning, reports_to: CEO.COS, origin: original, phase: 2, tier: S, approval: R3, tools: [read:metrics, write:revenue_plan], kpi: [forecast_error]}
+  # Blog Team
+  - {id: BLOG.TOPIC, name: Blog Topic Agent, team: blog, reports_to: CONT.DIRECTOR, origin: original, phase: 1, tier: L, approval: R0, tools: [read:backlog], kpi: [topic_adoption>=0.4]}
+  - {id: BLOG.WRITER, name: Blog Writing Agent, team: blog, reports_to: CONT.DIRECTOR, origin: original, phase: 1, tier: M, approval: R1, tools: [read:web, write:artifact], kpi: [posts_per_day_2to3, qa_pass>=0.9, traffic_30d_per_post]}
+  - {id: BLOG.OPTIMIZER, name: Blog Optimization Agent, team: blog, reports_to: CONT.DIRECTOR, origin: original, phase: 1, tier: L, approval: R0, tools: [write:artifact], kpi: [onpage_score]}
+  - {id: BLOG.PUBLISHER, name: Blog Publishing Agent, team: blog, reports_to: CONT.DIRECTOR, origin: original, phase: 1, tier: L, approval: R1, tools: [publish:blog_api_after_approval], kpi: [publish_on_time]}
+  # Tistory Team
+  - {id: TIS.TOPIC, name: Tistory Topic Agent, team: tistory, reports_to: CONT.DIRECTOR, origin: original, phase: 2, tier: L, approval: R0, tools: [read:backlog], kpi: [topic_adoption>=0.4]}
+  - {id: TIS.WRITER, name: Tistory Writing Agent, team: tistory, reports_to: CONT.DIRECTOR, origin: original, phase: 2, tier: M, approval: R1, tools: [read:web, write:artifact], kpi: [qa_pass>=0.9]}
+  - {id: TIS.IMAGE, name: Tistory Image Agent, team: tistory, reports_to: CONT.DIRECTOR, origin: original, phase: 2, tier: L, approval: R0, tools: [spend:image_gen, write:license_meta], kpi: [license_meta_coverage==1.0]}
+  - {id: TIS.PUBLISHER, name: Tistory Publishing Agent, team: tistory, reports_to: CONT.DIRECTOR, origin: original, phase: 2, tier: L, approval: R1, tools: [write:publish_package], kpi: [package_ready_on_time]}  # Open API 종료 → 사람 1클릭
+  # Youtube Team
+  - {id: YT.TOPIC, name: Youtube Topic Agent, team: youtube, reports_to: CONT.DIRECTOR, origin: original, phase: 3, tier: M, approval: R2, tools: [read:backlog], kpi: [topics_per_week>=10]}
+  - {id: YT.SCRIPT, name: Script Writing Agent, team: youtube, reports_to: CONT.DIRECTOR, origin: original, phase: 3, tier: S, approval: R2, tools: [read:web, write:artifact], kpi: [avg_view_duration]}
+  - {id: YT.VIDEO, name: Video Generation Agent, team: youtube, reports_to: CONT.DIRECTOR, origin: original, phase: 3, tier: M, approval: R2, tools: [spend:tts, spend:video_gen, write:license_meta], kpi: [production_cost_per_video]}
+  - {id: YT.THUMB, name: Thumbnail Agent, team: youtube, reports_to: CONT.DIRECTOR, origin: original, phase: 3, tier: L, approval: R2, tools: [spend:image_gen], kpi: [ctr]}
+  - {id: YT.PUBLISHER, name: Youtube Publishing Agent, team: youtube, reports_to: CONT.DIRECTOR, origin: original, phase: 3, tier: L, approval: R3, tools: [publish:youtube_api_after_approval], kpi: [synthetic_disclosure_set==1.0]}
+  # Shorts Team
+  - {id: SH.RESEARCH, name: Shorts Research Agent, team: shorts, reports_to: CONT.DIRECTOR, origin: original, phase: 2, tier: L, approval: R0, tools: [read:youtube_api], kpi: [adoption_rate]}
+  - {id: SH.SCRIPT, name: Shorts Script Agent, team: shorts, reports_to: CONT.DIRECTOR, origin: original, phase: 2, tier: M, approval: R1, tools: [write:artifact], kpi: [retention]}
+  - {id: SH.VIDEO, name: Shorts Video Agent, team: shorts, reports_to: CONT.DIRECTOR, origin: original, phase: 2, tier: M, approval: R1, tools: [spend:tts, spend:video_gen], kpi: [cost_per_short]}
+  - {id: SH.PUBLISHER, name: Shorts Publishing Agent, team: shorts, reports_to: CONT.DIRECTOR, origin: original, phase: 2, tier: L, approval: R2, tools: [publish:youtube_api_after_approval], kpi: [publish_on_time]}
+  # Community (신설)
+  - {id: COMM.MODERATION, name: Comment Moderation Agent, team: community, reports_to: CONT.DIRECTOR, origin: new, phase: 3, tier: M, approval: R2, tools: [read:comments, write:reply_draft], kpi: [response_rate, toxic_exposure_minutes]}  # 외부입력 처리 → publish 권한 없음
+  - {id: COMM.INSIGHT, name: Audience Insight Agent, team: community, reports_to: CONT.DIRECTOR, origin: new, phase: 3, tier: L, approval: R0, tools: [read:comments, read:search_console], kpi: [insights_adopted]}
+
+  # ── Traffic Team ────────────────────────────────────────────────
+  - {id: TRF.SEO, name: SEO Agent, team: traffic, reports_to: CEO.COS, origin: original, phase: 1, tier: M, approval: R1, tools: [read:search_console, write:sitemap], kpi: [index_rate>=0.8]}
+  - {id: TRF.DIGITALPR, name: Digital PR Agent (구 Backlink Agent), team: traffic, reports_to: TRF.SEO, origin: original, phase: 3, tier: M, approval: R2, tools: [read:web, write:artifact], kpi: [natural_citations], note: "링크 구매·교환·자동댓글 금지"}
+  - {id: TRF.SOCIAL, name: Social Distribution Agent, team: traffic, reports_to: TRF.SEO, origin: original, phase: 2, tier: L, approval: R1, tools: [publish:social_official_api_after_approval], kpi: [referral_traffic]}
+  - {id: TRF.COMMUNITY, name: Community Marketing Agent, team: traffic, reports_to: TRF.SEO, origin: original, phase: 3, tier: M, approval: R3, tools: [write:post_draft], kpi: [referral_traffic], note: "사람 승인 하 정보제공형 참여만"}
+
+  # ── Affiliate Team ──────────────────────────────────────────────
+  - {id: AFF.OFFER, name: Offer Research Agent, team: affiliate, reports_to: CEO.COS, origin: original, phase: 2, tier: M, approval: R0, tools: [read:web, read:cpa_networks], kpi: [offers_evaluated]}
+  - {id: AFF.RANKING, name: Offer Ranking Agent, team: affiliate, reports_to: AFF.OFFER, origin: original, phase: 2, tier: L, approval: R0, tools: [read:revenue_ledger], kpi: [ranking_vs_actual_epc]}
+  - {id: AFF.LANDING, name: Landing Page Agent, team: affiliate, reports_to: AFF.OFFER, origin: original, phase: 3, tier: M, approval: R2, tools: [write:artifact, publish:site_after_approval], kpi: [conversion_rate]}
+  - {id: AFF.CONVERSION, name: Conversion Agent, team: affiliate, reports_to: AFF.OFFER, origin: original, phase: 3, tier: M, approval: R2, tools: [read:analytics], kpi: [conversion_uplift]}
+  - {id: AFF.OFFERCAPTURE, name: Lead Capture Agent, team: affiliate, reports_to: AFF.OFFER, origin: new, phase: 3, tier: L, approval: R3, tools: [write:form_config], kpi: [leads, consent_rate==1.0]}
+
+  # ── Analytics Team ──────────────────────────────────────────────
+  - {id: ANA.REVENUE, name: Revenue Analytics Agent, team: analytics, reports_to: CEO.COS, origin: original, phase: 1, tier: L, approval: R0, tools: [read:revenue_ledger, read:cost_ledger], kpi: [content_pnl_coverage==1.0]}
+  - {id: ANA.TRAFFIC, name: Traffic Analytics Agent, team: analytics, reports_to: CEO.COS, origin: original, phase: 1, tier: L, approval: R0, tools: [read:analytics, read:search_console], kpi: [report_on_time]}
+  - {id: ANA.PERF, name: Performance Analytics Agent, team: analytics, reports_to: CEO.COS, origin: original, phase: 2, tier: M, approval: R0, tools: [read:ledger, read:metrics], kpi: [improvement_proposals_adopted]}
+  - {id: ANA.FORECAST, name: Forecast Agent, team: analytics, reports_to: CEO.COS, origin: original, phase: 2, tier: M, approval: R0, tools: [read:metrics], kpi: [mape_30d]}
+  - {id: ANA.EXPERIMENT, name: Experiment Agent, team: analytics, reports_to: CEO.COS, origin: new, phase: 3, tier: M, approval: R2, tools: [read:metrics, write:experiment], kpi: [valid_experiments]}
+
+  # ── Knowledge Team ──────────────────────────────────────────────
+  - {id: KNW.SOP, name: SOP Agent, team: knowledge, reports_to: CEO.COS, origin: original, phase: 1, tier: M, approval: R2, tools: [write:git_pr], kpi: [sop_coverage==1.0]}
+  - {id: KNW.DOC, name: Documentation Agent, team: knowledge, reports_to: CEO.COS, origin: original, phase: 1, tier: L, approval: R0, tools: [write:decision_log], kpi: [decision_log_coverage]}
+  - {id: KNW.MEMORY, name: Memory Curator Agent, team: knowledge, reports_to: KNW.SOP, origin: new, phase: 2, tier: M, approval: R0, tools: [read:ledger, write:knowledge_base], kpi: [lessons_to_sop]}
+
+  # ── Mini PMO ────────────────────────────────────────────────────
+  - {id: PMO.TASK, name: Task Management Agent, team: pmo, reports_to: CEO.COS, origin: original, phase: 1, tier: L, approval: R0, tools: [write:ledger_request], kpi: [assignment_latency_min<=15]}
+  - {id: PMO.SCHEDULE, name: Schedule Agent, team: pmo, reports_to: PMO.TASK, origin: original, phase: 1, tier: L, approval: R0, tools: [write:schedule], kpi: [sla_compliance>=0.95]}
+  - {id: PMO.RISK, name: Risk Agent (내부), team: pmo, reports_to: PMO.TASK, origin: original, phase: 1, tier: M, approval: R0, tools: [read:task_events], kpi: [bottleneck_detection]}
+  - {id: PMO.KPI, name: KPI Agent, team: pmo, reports_to: PMO.TASK, origin: original, phase: 1, tier: L, approval: R0, tools: [read:metrics, write:scorecard], kpi: [scorecard_on_time]}

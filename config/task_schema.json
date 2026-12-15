@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "task_schema.json",
+  "title": "Task (업무 원장 레코드)",
+  "description": "문서 04 §2~3 업무 생애주기·할당 정의. 상태 전이는 워크플로 엔진만 수행한다.",
+  "type": "object",
+  "required": ["task_id", "type", "priority", "status", "goal_link", "acceptance_criteria", "raci", "approval_level", "budget_krw", "deadline"],
+  "properties": {
+    "task_id": {"type": "string", "pattern": "^T-\\d{8}-[A-Z]+-\\d{4}$"},
+    "type": {"type": "string", "examples": ["research.trend", "blog.write", "blog.publish", "shorts.video", "report.daily", "incident.response", "sop.revise"]},
+    "priority": {"enum": ["P0", "P1", "P2", "P3", "P4"]},
+    "status": {"enum": ["DRAFT", "READY", "ASSIGNED", "IN_PROGRESS", "NEEDS_CLARIFICATION", "BLOCKED", "FAILED", "RETRY", "ESCALATED", "SELF_CHECKED", "IN_REVIEW", "REVISION", "PENDING_APPROVAL", "APPROVED", "REJECTED", "ON_HOLD", "EXECUTING", "DONE", "MEASURED", "CLOSED"]},
+    "source": {"enum": ["scheduled", "planned", "event", "derived", "improvement"]},
+    "goal_link": {"type": "string", "description": "기여하는 목표 ID"},
+    "assignee": {"type": "string", "description": "agents.yaml의 id"},
+    "inputs": {"type": "object"},
+    "acceptance_criteria": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+    "raci": {
+      "type": "object",
+      "required": ["R", "A"],
+      "properties": {
+        "R": {"type": "string"},
+        "A": {"type": "string", "description": "최종 책임자는 항상 1명"},
+        "C": {"type": "array", "items": {"type": "string"}},
+        "I": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "approval_level": {"enum": ["R0", "R1", "R2", "R3", "R4"]},
+    "review_gates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "gate": {"enum": ["QA", "ORIGINALITY", "COMPLIANCE"]},
+          "result": {"enum": ["PASS", "FAIL", "PENDING"]},
+          "score": {"type": "number"},
+          "reasons": {"type": "array", "items": {"type": "string"}},
+          "reviewer_model": {"type": "string", "description": "작성 모델과 달라야 함"}
+        }
+      }
+    },
+    "approval": {
+      "type": "object",
+      "properties": {
+        "approver": {"type": "string"},
+        "decision": {"enum": ["APPROVED", "CONDITIONAL", "REJECTED", "ON_HOLD"]},
+        "reason_code": {"enum": ["R-QUALITY", "R-STRATEGY", "R-COST", "R-RISK", "R-TIMING", "R-OTHER", null]},
+        "comment": {"type": "string"},
+        "requested_at": {"type": "string", "format": "date-time"},
+        "decided_at": {"type": "string", "format": "date-time"},
+        "view_seconds": {"type": "number", "description": "형식적 결재 탐지용"}
+      }
+    },
+    "budget_krw": {"type": "number", "minimum": 0},
+    "cost_krw": {"type": "number", "minimum": 0},
+    "retries": {"type": "integer", "minimum": 0, "maximum": 3},
+    "revision_loops": {"type": "integer", "minimum": 0, "maximum": 2},
+    "deadline": {"type": "string", "format": "date-time"},
+    "artifacts": {"type": "array", "items": {"type": "string"}},
+    "compliance": {
+      "type": "object",
+      "properties": {
+        "affiliate_disclosure": {"type": "boolean"},
+        "disclosure_position": {"enum": ["title", "first_paragraph", "video_description_top", "none"]},
+        "ai_disclosure": {"type": "boolean"},
+        "license_meta_complete": {"type": "boolean"},
+        "is_ymyl": {"type": "boolean"}
+      }
+    }
+  }
+}
