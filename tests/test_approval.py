@@ -1,3 +1,4 @@
+"""결재 규칙 엔진 테스트 (QA-01, APV-01~07)"""
 import pytest
 
 from aicompany import approval as ap

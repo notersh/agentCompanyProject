@@ -21,6 +21,9 @@ budget:
   default_job_krw: 3000        # 잡 정의에 budget_krw 없을 때
   per_tool_spend_krw: {media_generate: 300}
 
+# HOK-10: Read·Glob·Grep 허용 디렉터리(그 밖은 훅이 거부 — .env, var/company.db 보호)
+read_allowed_dirs: [knowledge, agents, .claude/skills, config]
+
 subagents:
   max_turns_by_tier: {S: 30, M: 25, L: 15}
   effort_by_tier: {S: high, M: medium, L: low}

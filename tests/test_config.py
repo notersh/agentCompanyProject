@@ -1,3 +1,4 @@
+"""설정 테스트 (CFG-01~05)"""
 import pytest
 
 from aicompany.config import Config, ConfigError

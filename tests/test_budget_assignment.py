@@ -1,3 +1,4 @@
+"""예산·할당 테스트 (QA-01, BUD-01~04, TSK-04)"""
 import pytest
 
 from aicompany import budget

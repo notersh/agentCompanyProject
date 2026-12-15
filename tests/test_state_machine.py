@@ -1,3 +1,4 @@
+"""상태 머신 테스트 (QA-01, TSK-01·02·05)"""
 import pytest
 
 from aicompany.state_machine import InvalidTransition, create_task, get_task, transition

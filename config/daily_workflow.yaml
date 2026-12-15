@@ -68,6 +68,7 @@ jobs:
 
   - id: affiliate
     cron: "0 15 * * *"
+    phase: 2          # AFF.OFFER·AFF.RANKING이 Phase 2 역할 (문서 12 §5 M13)
     agents: [AFF.OFFER, AFF.RANKING]
     gate: {check: link_validity_and_disclosure}
 

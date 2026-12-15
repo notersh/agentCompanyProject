@@ -1,3 +1,4 @@
+"""원장·감사 테스트 (LED-01~04)"""
 def test_audit_chain_detects_tamper(ledger):
     for i in range(5):
         ledger.audit("tester", "act", f"t{i}", {"i": i})

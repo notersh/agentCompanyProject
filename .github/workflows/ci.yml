@@ -1,0 +1,30 @@
+# CI (문서 12 D15, 문서 11 QA-05): 단위 테스트 + 누락 점검 + 전 잡 드라이런. API 호출·과금 없음.
+name: ci
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install -e '.[dev]'
+      - name: Unit tests
+        run: python -m pytest -q
+      - name: Coverage check (누락 점검)
+        run: python scripts/check_coverage.py
+      - name: Dry-run every job
+        env:
+          AICOMPANY_HOME: ${{ github.workspace }}
+        run: |
+          aicompany init
+          for job in $(python -c "import yaml;print(' '.join(j['id'] for j in yaml.safe_load(open('config/daily_workflow.yaml'))['jobs']))"); do
+            aicompany run-job "$job" --dry-run --force > /dev/null
+          done
+          aicompany audit verify

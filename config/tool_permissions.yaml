@@ -14,6 +14,7 @@ classes:
   untrusted_input: [WebSearch, WebFetch]                 # 외부(비신뢰) 텍스트 유입
   publish: [publish_content, notify_ceo]                 # 외부 노출·발송
   spend: [media_generate]                                # 비용 발생
+  kill_switch_blocked: [publish_content, package_export, media_generate]   # 킬 스위치 ON 시 차단
   forbidden_builtin: [Bash, Write, Edit, NotebookEdit]   # 어떤 역할에도 부여하지 않음
 
 permissions:

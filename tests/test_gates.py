@@ -1,3 +1,4 @@
+"""규칙 게이트 테스트 (QA-01, GAT-01~07)"""
 from aicompany.gates import disclosure_position, run_rule_gates, similarity
 
 PH = ["쿠팡 파트너스 활동의 일환으로"]

@@ -49,6 +49,8 @@
 | 08 | [운영가이드 v3.0 (보완판)](docs/08_AI_FIRST_AGENCY_운영가이드_v3_보완판.md) | 원본 기획서를 문서 01의 누락 38건·모순 12건을 모두 반영해 재작성한 통합 운영 가이드 (Gap 추적표 포함) |
 | 09 | [실행가이드 1부 — 공통·사전준비·자동화 구축](docs/09_실행가이드_1부_공통_사전준비_자동화구축.md) | 실행 주체, 사전 준비 체크리스트(PRE-*), 크리티컬 패스, 자동화 구축 16단계(S01~S16), 주차별 계획, 테스트, Go-Live, 트러블슈팅 |
 | 10 | [실행가이드 2부 — 역할별 상세](docs/10_실행가이드_2부_역할별_상세.md) | CEO·Builder·세무사 + Agent 76개 역할 + 구축 Agent 5개의 할 일·사전 준비·자동화 단계·KPI, RACI, 가동 순서 |
+| 11 | [Claude Agent SDK 구현 요구사항·레퍼런스 분석](docs/11_ClaudeAgentSDK_구현요구사항_레퍼런스분석.md) | SDK 서브에이전트·스킬·훅·커스텀 도구(MCP) 레퍼런스 분석, 설계→SDK 기능 매핑, 구현 요구사항 89개(ID) 목록 |
+| 12 | [프레임워크 개발 계획(D0~D16)·누락 점검](docs/12_프레임워크_개발계획_및_누락점검.md) | 단계별 개발 계획과 완료 기준, 문서 01~10 → 구현 점검표, 구현 중 발견한 누락 18건과 보완, 실행 방법 |
 
 ## 기계가 읽는 설정 파일 (구현 시작점)
 
@@ -59,6 +61,31 @@
 | [`config/daily_workflow.yaml`](config/daily_workflow.yaml) | 일일 업무 플로우(스케줄·의존관계·품질 게이트) |
 | [`config/task_schema.json`](config/task_schema.json) | 업무(Task) 원장 데이터 스키마 |
 | [`config/report_templates.md`](config/report_templates.md) | CEO 일일/주간/월간 보고서 및 결재 요청서 템플릿 |
+| [`config/tool_permissions.yaml`](config/tool_permissions.yaml) | 추상 권한(`publish:*` 등) → SDK 도구명 매핑, 도구 분류(비신뢰 입력·게시·지출·금지) |
+| [`config/runtime.yaml`](config/runtime.yaml) | 현재 Phase, 모델 티어(S/M/L→opus/sonnet/haiku), 예산, 역할별 스킬, 게이트 기준 |
+
+## Claude Agent SDK 구현 (`src/aicompany/`)
+
+문서 11·12의 설계를 Claude Agent SDK(Python)로 구현한 런타임. **잡 1개 = `query()` 1회**, 메인 세션 = Chief of Staff 오케스트레이터.
+
+| 구성 | 파일 | SDK 기능 |
+|-----|-----|--------|
+| 원장·상태머신·결재·게이트·예산·할당 | `db.py` `state_machine.py` `approval.py` `gates.py` `budget.py` `assignment.py` | 결정론적 코어(LLM 없음) |
+| 회사 도구 20개 | `tools.py` | in-process MCP 서버 `mcp__company__*` |
+| 거버넌스 훅 | `hooks.py` | PreToolUse/PostToolUse/SubagentStart·Stop (킬 스위치, 결재 토큰, 2-Agent 규칙, 사칭·경로·위임 제한, 감사 해시 체인) |
+| 역할 Agent | `agents_factory.py` + `agents/prompts/` | `AgentDefinition` 서브에이전트(Phase 1: 31개 + 메인) |
+| SOP | `.claude/skills/*/SKILL.md` (10개) | 스킬 |
+| 실행·CEO 인터페이스 | `runner.py` `cli.py` `reports.py` | `ClaudeAgentOptions`, `max_budget_usd`, `dontAsk` |
+
+```bash
+pip install -e '.[dev]'
+python -m pytest -q                      # 72개 테스트, API 호출 없음
+python scripts/check_coverage.py         # 문서↔구현 누락 점검
+aicompany init && aicompany run-job production --dry-run --force
+aicompany approvals list                 # CEO 결재함
+```
+
+실제 실행(`aicompany run-job research`)에는 Anthropic 자격 증명이 필요하고 비용이 발생한다 — 문서 12 D16 절차를 따른다.
 
 ---
 

@@ -116,13 +116,13 @@ async for message in query(prompt="...", options=ClaudeAgentOptions(...)):
 | CFG-01 | agents.yaml 로드·검증(ID 유일, reports_to 유효, phase·tier 값) | 03, config | 코어 | `src/aicompany/config.py` |
 | CFG-02 | approval_matrix.yaml 로드·규칙 평가 | 04 §4 | 코어 | `config.py`, `approval.py` |
 | CFG-03 | daily_workflow.yaml 로드, 잡 정의 조회 | 04 §8 | 코어 | `config.py`, `runner.py` |
-| CFG-04 | 추상 권한(`publish:*` 등) → 실제 도구명 매핑표 | 03, 09 S06 | 설정 | `config/tool_permissions.yaml` |
+| CFG-04 | 추상 권한(`publish:*` 등) → 실제 도구명 매핑표(+도구 분류: 비신뢰 입력·게시·지출·킬스위치 차단·금지) | 03, 09 S06 | 설정 | `config/tool_permissions.yaml` |
 | CFG-05 | 모델 티어(S/M/L) → 모델 별칭 매핑, 운영 Phase 설정 | 05 C2, 09 S05 | 설정 | `config/runtime.yaml` |
 
 ### 4.2 원장·감사 (LED)
 | ID | 요구사항 | 출처 | 수단 | 위치 |
 |----|--------|-----|-----|-----|
-| LED-01 | tasks / task_events / artifacts / review_results / approvals / publications / cost_ledger / incidents / decisions / audit_log 테이블 | 06 §3, 09 S03 | 코어(SQLite 개발용, PostgreSQL 이식 가능 SQL) | `src/aicompany/db.py` |
+| LED-01 | tasks / task_events / artifacts / review_results / approvals / tokens / publications / cost_ledger / incidents / notes / opportunity_cards / job_runs / settings / audit_log 테이블 | 06 §3, 09 S03 | 코어(SQLite 개발용, PostgreSQL 이식 가능 SQL) | `src/aicompany/db.py` |
 | LED-02 | 감사 로그 해시 체인 기록·검증 | 05 Audit, 09 S03 | 코어 | `db.py` |
 | LED-03 | agents.yaml → agents 테이블 동기화 | 09 S03 | 코어 | `db.py` |
 | LED-04 | 킬 스위치 상태 저장 | 05 §3.2 | 코어 | `db.py`(settings 테이블) |
@@ -180,23 +180,31 @@ async for message in query(prompt="...", options=ClaudeAgentOptions(...)):
 | HOK-07 | 서브에이전트 시작·종료 원장 기록 | SubagentStart / SubagentStop | `hooks.py` |
 | HOK-08 | 내장 위험 도구(Bash·Write·Edit) 차단 | PreToolUse | `hooks.py` + `tools=` 가용성 제거 |
 | HOK-09 | 훅 내부 오류 시 fail-closed(deny) | 전 PreToolUse | `hooks.py` |
+| HOK-10 | 파일 읽기(Read·Glob·Grep)를 허용 디렉터리로 제한(.env·DB 보호) | PreToolUse | `hooks.py`, `runtime.yaml read_allowed_dirs` |
+| HOK-11 | 위임 대상은 회사 서브에이전트만(내장 general-purpose·Explore 등 차단), 스킬은 역할 배정분만 호출 | PreToolUse (`Agent`, `Skill`) | `hooks.py` |
 
 ### 4.8 커스텀 도구 — `mcp__company__*` (TOL)
 | ID | 도구 | 기능 | 권한 등급 |
 |----|-----|-----|--------|
-| TOL-01 | `task_create` | 업무 생성 | write |
-| TOL-02 | `task_request_transition` | 상태 전이 요청(엔진 검증) | write |
+| TOL-01 | `task_create` | 업무 생성(완료 정의 필수, 미지정 시 할당 점수로 자동 배정) | write |
+| TOL-02 | `task_request_transition` | 상태 전이 요청(엔진 검증, Agent 요청 가능 전이만) | write |
 | TOL-03 | `task_get` / `task_list` | 원장 조회 | read |
-| TOL-04 | `artifact_save` | 산출물 저장(해시·모델·라이선스 메타) | write |
+| TOL-04 | `artifact_save` | 산출물 저장(해시·작성 모델·출처·이미지 라이선스 메타) | write |
 | TOL-05 | `gate_run_rules` | 규칙 게이트 실행·결과 기록 | write |
-| TOL-06 | `review_record` | LLM 검수 결과 기록(검수 모델 ≠ 작성 모델 검사) | write |
-| TOL-07 | `approval_request` | 결재 등급 판정·상신·R1 토큰 발급 | write |
-| TOL-08 | `publish_blog` | 결재 토큰으로 발행(개발: 로컬 출력, 운영: WordPress) | publish |
+| TOL-06 | `review_record` | LLM 검수 결과 기록(검수 모델 ≠ 작성 모델, 규칙 FAIL 뒤집기 금지) | write |
+| TOL-07 | `approval_request` | 결재 등급 판정·상신·R2/R3 CEO 알림 | write |
+| TOL-08 | `publish_content` | 엔진 발급 1회용 토큰으로 게시(게시 직전 컴플라이언스 재검사, 개발: 로컬 출력) | publish |
 | TOL-09 | `package_export` | 티스토리/네이버용 1클릭 패키지 | write |
 | TOL-10 | `opportunity_card_save` | 기회 카드 저장(중복 검사) | write |
 | TOL-11 | `notify_ceo` | CEO 알림(개발: outbox 파일) | publish |
 | TOL-12 | `report_metrics` | 보고서용 수치(SQL) 조회 | read |
-| TOL-13 | `incident_open` | 사고 등록(R4) | write |
+| TOL-13 | `incident_open` | 사고 등록(high/critical → P0 업무 + 긴급 알림) | write |
+| TOL-14 | `artifact_get` | 산출물 본문·메타 조회 | read |
+| TOL-15 | `opportunity_card_list` | 기회 카드 점수순 조회 | read |
+| TOL-16 | `record_note` | 계획·목표·스코어카드·의사결정·지식 기록(write:* 다수 권한 대응) | write |
+| TOL-17 | `change_request` | SOP·브랜드 가이드·레지스트리·토큰 회수 변경 요청(결재 업무 생성) | write |
+| TOL-18 | `budget_stop` | FinOps 지출 동결 + R4 사고 | write |
+| TOL-19 | `media_generate` | 이미지·TTS·영상 생성(지출, 예산 확인·비용 기록) | spend |
 
 ### 4.9 서브에이전트 (AGT)
 | ID | 요구사항 | 위치 |
@@ -266,6 +274,7 @@ async for message in query(prompt="...", options=ClaudeAgentOptions(...)):
 | 여러 PreToolUse 훅 결정 우선순위 deny 우선(R3) | 훅 간 충돌 | 각 훅은 deny 또는 무응답(통과)만 반환, allow는 반환하지 않음 |
 | 서브에이전트 깊이·동시성 기본값(R1) | 비용 폭주 | `env`로 깊이 1, 동시성 4 제한 + `max_budget_usd` |
 | Agent 도구 이름(`Agent`/구 `Task`)(R1) | 호환 | 감지·허용 시 두 이름 모두 처리 |
+| 실행 환경의 내장·사용자 서브에이전트와 스킬이 init에 함께 노출됨(실측: general-purpose, Explore, 환경 스킬) | 회사 밖 에이전트·스킬로 위임될 위험 | HOK-11: Agent의 subagent_type·Skill 이름을 훅에서 허용목록으로 검사 |
 | 세션 사이 결재 대기 | 세션을 몇 시간 붙잡을 수 없음 | 결재는 원장에 영속, 다음 잡(`publish`)이 토큰으로 재개(R7) |
 
 ---
