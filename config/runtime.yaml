@@ -1,0 +1,63 @@
+# 런타임 설정 (문서 11 CFG-05) — 현재 Phase, 모델 티어, 예산, 역할별 스킬
+version: 1.0
+current_phase: 1
+timezone: Asia/Seoul
+db_path: var/company.db
+var_dir: var
+
+models:
+  tier_alias: {S: opus, M: sonnet, L: haiku}     # AgentDefinition.model 별칭
+  orchestrator: opus                              # 메인(Chief of Staff) 세션
+  fallback_model: sonnet                          # 문서 05 C3 모델 장애 폴백
+  # 작성 모델 ≠ 검수 모델(문서 02 P2): 작성자(M=sonnet)와 겹치는 검수 역할은 상향
+  overrides: {GOV.ORIGINALITY: opus, YT.SCRIPT: sonnet}   # YT.SCRIPT(S)=opus면 QA(opus)와 같아짐 → 작성 모델 sonnet으로 고정
+  writer_roles: [BLOG.WRITER, TIS.WRITER, YT.SCRIPT, SH.SCRIPT, BLOG.OPTIMIZER]
+  reviewer_roles: [GOV.QA, GOV.ORIGINALITY, GOV.COMPLIANCE]
+
+budget:
+  usd_krw: 1400
+  monthly_krw: 300000          # 문서 06 §4 Phase 1 월 운영 예산 상한(예시)
+  daily_krw: 15000
+  default_job_krw: 3000        # 잡 정의에 budget_krw 없을 때
+  per_tool_spend_krw: {media_generate: 300}
+
+# HOK-10: Read·Glob·Grep 허용 디렉터리(그 밖은 훅이 거부 — .env, var/company.db 보호)
+read_allowed_dirs: [knowledge, agents, .claude/skills, config]
+
+subagents:
+  max_turns_by_tier: {S: 30, M: 25, L: 15}
+  effort_by_tier: {S: high, M: medium, L: low}
+  max_spawn_depth: 1
+  max_concurrent: 4
+
+approval:
+  token_ttl_minutes: 15
+  approved_templates: [blog.write@v1, tistory.write@v1, report.daily@v1, research.trend@v1]
+  established_clusters: []     # 확립된 주제 클러스터 (Phase 1 초기에는 비어 있음 → 신규 = R2)
+  bootstrap_publication_count: 30
+
+gates:
+  similarity_threshold: 0.85
+  min_sources: 2
+  disclosure_phrases: ["이 포스팅은 쿠팡 파트너스 활동의 일환으로", "제휴 마케팅", "수수료를 제공받", "대가성", "광고"]
+  ai_disclosure_phrases: ["AI 활용", "AI의 도움", "AI 도구를 활용"]
+  link_whitelist_file: knowledge/link_whitelist.txt
+  blocklist_file: knowledge/blocklist.txt
+  ymyl_keywords_file: knowledge/ymyl_keywords.txt
+
+# 역할별 사전 로드 스킬 (AgentDefinition.skills) — 문서 11 AGT-05
+role_skills:
+  CEO.COS: [daily-planning, approval-request, incident-response]
+  CEO.BRIEFING: [daily-brief]
+  CEO.APPROVAL: [approval-request]
+  GOV.QA: [fact-check]
+  GOV.ORIGINALITY: [originality-check]
+  GOV.COMPLIANCE: [compliance-check]
+  GOV.SECURITY: [incident-response]
+  PLAN.CONTENT: [daily-planning]
+  RES.*: [opportunity-card]
+  BLOG.*: [blog-writing]
+  TIS.*: [blog-writing]
+  CONT.DIRECTOR: [blog-writing, approval-request]
+  KNW.SOP: [sop-revision]
+  KNW.MEMORY: [sop-revision]

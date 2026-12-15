@@ -1,0 +1,9 @@
+# 게시물에 허용되는 링크 도메인 (문서 05 D1). 하위 도메인 포함.
+coupang.com
+link.coupang.com
+naver.com
+google.com
+youtube.com
+korea.kr
+go.kr
+wikipedia.org
