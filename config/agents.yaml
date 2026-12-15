@@ -35,25 +35,25 @@ agents:
   - {id: CONT.DIRECTOR, name: Content Director Agent, team: content, reports_to: CEO.COS, origin: original, phase: 1, tier: S, approval: R2, tools: [read:ledger, write:production_calendar], kpi: [plan_attainment, qa_first_pass>=0.8]}
   - {id: CONT.BRAND, name: Brand & Persona Agent, team: content, reports_to: CONT.DIRECTOR, origin: new, phase: 2, tier: M, approval: R3, tools: [read:artifact, write:brand_guide_request], kpi: [guide_violations==0]}
   # Research Division — Trend
-  - {id: RES.TREND.YT, name: Youtube Trend Agent, team: research, reports_to: CONT.DIRECTOR, origin: original, phase: 1, tier: L, approval: R0, tools: [read:youtube_api], kpi: [opportunity_cards_per_week>=10, adoption_rate>=0.3]}
-  - {id: RES.TREND.GOOGLE, name: Google Trend Agent, team: research, reports_to: CONT.DIRECTOR, origin: original, phase: 1, tier: L, approval: R0, tools: [read:google_trends], kpi: [adoption_rate>=0.3]}
-  - {id: RES.TREND.NAVER, name: Naver Trend Agent, team: research, reports_to: CONT.DIRECTOR, origin: original, phase: 1, tier: L, approval: R0, tools: [read:naver_datalab], kpi: [adoption_rate>=0.3]}
-  - {id: RES.TREND.TIKTOK, name: TikTok Trend Agent, team: research, reports_to: CONT.DIRECTOR, origin: original, phase: 2, tier: L, approval: R0, tools: [read:web], kpi: [adoption_rate>=0.3]}
+  - {id: RES.TREND.YT, name: Youtube Trend Agent, team: research, reports_to: CONT.DIRECTOR, origin: original, phase: 1, tier: L, approval: R0, tools: [read:youtube_api, write:opportunity_card], kpi: [opportunity_cards_per_week>=10, adoption_rate>=0.3]}
+  - {id: RES.TREND.GOOGLE, name: Google Trend Agent, team: research, reports_to: CONT.DIRECTOR, origin: original, phase: 1, tier: L, approval: R0, tools: [read:google_trends, write:opportunity_card], kpi: [adoption_rate>=0.3]}
+  - {id: RES.TREND.NAVER, name: Naver Trend Agent, team: research, reports_to: CONT.DIRECTOR, origin: original, phase: 1, tier: L, approval: R0, tools: [read:naver_datalab, write:opportunity_card], kpi: [adoption_rate>=0.3]}
+  - {id: RES.TREND.TIKTOK, name: TikTok Trend Agent, team: research, reports_to: CONT.DIRECTOR, origin: original, phase: 2, tier: L, approval: R0, tools: [read:web, write:opportunity_card], kpi: [adoption_rate>=0.3]}
   # Research Division — Keyword
-  - {id: RES.KW.LONGTAIL, name: Longtail Keyword Agent, team: research, reports_to: CONT.DIRECTOR, origin: original, phase: 1, tier: L, approval: R0, tools: [read:keyword_tools], kpi: [adopted_kw_30d_impressions]}
-  - {id: RES.KW.VOLUME, name: Search Volume Agent, team: research, reports_to: CONT.DIRECTOR, origin: original, phase: 1, tier: L, approval: R0, tools: [read:keyword_tools], kpi: [volume_estimate_error]}
-  - {id: RES.KW.DIFFICULTY, name: Difficulty Agent, team: research, reports_to: CONT.DIRECTOR, origin: original, phase: 1, tier: L, approval: R0, tools: [read:serp], kpi: [difficulty_calibration]}
-  - {id: RES.KW.SEOOPP, name: SEO Opportunity Agent, team: research, reports_to: CONT.DIRECTOR, origin: original, phase: 1, tier: M, approval: R0, tools: [read:search_console, read:serp], kpi: [opportunity_hit_rate]}
+  - {id: RES.KW.LONGTAIL, name: Longtail Keyword Agent, team: research, reports_to: CONT.DIRECTOR, origin: original, phase: 1, tier: L, approval: R0, tools: [read:keyword_tools, write:opportunity_card], kpi: [adopted_kw_30d_impressions]}
+  - {id: RES.KW.VOLUME, name: Search Volume Agent, team: research, reports_to: CONT.DIRECTOR, origin: original, phase: 1, tier: L, approval: R0, tools: [read:keyword_tools, write:opportunity_card], kpi: [volume_estimate_error]}
+  - {id: RES.KW.DIFFICULTY, name: Difficulty Agent, team: research, reports_to: CONT.DIRECTOR, origin: original, phase: 1, tier: L, approval: R0, tools: [read:serp, write:opportunity_card], kpi: [difficulty_calibration]}
+  - {id: RES.KW.SEOOPP, name: SEO Opportunity Agent, team: research, reports_to: CONT.DIRECTOR, origin: original, phase: 1, tier: M, approval: R0, tools: [read:search_console, read:serp, write:opportunity_card], kpi: [opportunity_hit_rate]}
   # Research Division — Competitor
-  - {id: RES.COMP.BLOG, name: Blog Competitor Agent, team: research, reports_to: CONT.DIRECTOR, origin: original, phase: 2, tier: L, approval: R0, tools: [read:web], kpi: [insights_adopted]}
-  - {id: RES.COMP.YT, name: Youtube Competitor Agent, team: research, reports_to: CONT.DIRECTOR, origin: original, phase: 2, tier: L, approval: R0, tools: [read:youtube_api], kpi: [insights_adopted]}
-  - {id: RES.COMP.SHORTS, name: Shorts Competitor Agent, team: research, reports_to: CONT.DIRECTOR, origin: original, phase: 2, tier: L, approval: R0, tools: [read:youtube_api], kpi: [insights_adopted]}
-  - {id: RES.COMP.REVMODEL, name: Revenue Model Agent, team: research, reports_to: CONT.DIRECTOR, origin: original, phase: 2, tier: M, approval: R0, tools: [read:web], kpi: [insights_adopted]}
+  - {id: RES.COMP.BLOG, name: Blog Competitor Agent, team: research, reports_to: CONT.DIRECTOR, origin: original, phase: 2, tier: L, approval: R0, tools: [read:web, write:opportunity_card], kpi: [insights_adopted]}
+  - {id: RES.COMP.YT, name: Youtube Competitor Agent, team: research, reports_to: CONT.DIRECTOR, origin: original, phase: 2, tier: L, approval: R0, tools: [read:youtube_api, write:opportunity_card], kpi: [insights_adopted]}
+  - {id: RES.COMP.SHORTS, name: Shorts Competitor Agent, team: research, reports_to: CONT.DIRECTOR, origin: original, phase: 2, tier: L, approval: R0, tools: [read:youtube_api, write:opportunity_card], kpi: [insights_adopted]}
+  - {id: RES.COMP.REVMODEL, name: Revenue Model Agent, team: research, reports_to: CONT.DIRECTOR, origin: original, phase: 2, tier: M, approval: R0, tools: [read:web, write:opportunity_card], kpi: [insights_adopted]}
   # Research Division — Opportunity
-  - {id: RES.OPP.CPA, name: CPA Research Agent, team: research, reports_to: AFF.OFFER, origin: original, phase: 2, tier: L, approval: R0, tools: [read:web, read:cpa_networks], kpi: [adopted_offer_epc]}
-  - {id: RES.OPP.AFF, name: Affiliate Research Agent, team: research, reports_to: AFF.OFFER, origin: original, phase: 2, tier: L, approval: R0, tools: [read:web], kpi: [adopted_offer_epc]}
-  - {id: RES.OPP.ADS, name: Ads Research Agent, team: research, reports_to: CONT.DIRECTOR, origin: original, phase: 2, tier: L, approval: R0, tools: [read:web], kpi: [rpm_insights]}
-  - {id: RES.OPP.DIGITAL, name: Digital Product Agent, team: research, reports_to: CONT.DIRECTOR, origin: original, phase: 3, tier: M, approval: R0, tools: [read:web], kpi: [level1_product_candidates]}
+  - {id: RES.OPP.CPA, name: CPA Research Agent, team: research, reports_to: AFF.OFFER, origin: original, phase: 2, tier: L, approval: R0, tools: [read:web, read:cpa_networks, write:opportunity_card], kpi: [adopted_offer_epc]}
+  - {id: RES.OPP.AFF, name: Affiliate Research Agent, team: research, reports_to: AFF.OFFER, origin: original, phase: 2, tier: L, approval: R0, tools: [read:web, write:opportunity_card], kpi: [adopted_offer_epc]}
+  - {id: RES.OPP.ADS, name: Ads Research Agent, team: research, reports_to: CONT.DIRECTOR, origin: original, phase: 2, tier: L, approval: R0, tools: [read:web, write:opportunity_card], kpi: [rpm_insights]}
+  - {id: RES.OPP.DIGITAL, name: Digital Product Agent, team: research, reports_to: CONT.DIRECTOR, origin: original, phase: 3, tier: M, approval: R0, tools: [read:web, write:opportunity_card], kpi: [level1_product_candidates]}
   # Strategic Planning
   - {id: PLAN.CONTENT, name: Content Planning Agent, team: planning, reports_to: CONT.DIRECTOR, origin: original, phase: 1, tier: M, approval: R1, tools: [read:opportunity_cards, write:backlog], kpi: [top30pct_share]}
   - {id: PLAN.REVENUE, name: Revenue Planning Agent, team: planning, reports_to: CEO.COS, origin: original, phase: 2, tier: S, approval: R3, tools: [read:metrics, write:revenue_plan], kpi: [forecast_error]}

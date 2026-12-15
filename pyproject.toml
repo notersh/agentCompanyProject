@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aicompany"
+version = "0.1.0"
+description = "AI FIRST AGENCY Level 0 — Claude Agent SDK 기반 Agent 회사 운영 런타임(서브에이전트·스킬·훅·MCP 도구)"
+requires-python = ">=3.10"
+dependencies = [
+  "claude-agent-sdk>=0.2.172",
+  "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+aicompany = "aicompany.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

@@ -1,0 +1,92 @@
+# 추상 권한(agents.yaml tools) → Claude Agent SDK 도구명 매핑 (문서 11 CFG-04, 문서 12 M1)
+# company: in-process MCP 서버 도구 → 실제 이름은 mcp__company__<tool>
+# builtin: Claude Code 내장 도구
+version: 1.0
+mcp_server: company
+
+# 모든 역할에 공통 부여 (업무 원장 조회·전이 요청, 지식·스킬 읽기)
+common:
+  company: [task_get, task_request_transition]
+  builtin: [Read, Glob, Grep, Skill]
+
+# 도구 분류 — 훅이 사용 (2-Agent 규칙, 킬 스위치, 예산)
+classes:
+  untrusted_input: [WebSearch, WebFetch]                 # 외부(비신뢰) 텍스트 유입
+  publish: [publish_content, notify_ceo]                 # 외부 노출·발송
+  spend: [media_generate]                                # 비용 발생
+  forbidden_builtin: [Bash, Write, Edit, NotebookEdit]   # 어떤 역할에도 부여하지 않음
+
+permissions:
+  # ── read (내부) ──
+  read:ledger:            {company: [task_list, report_metrics]}
+  read:metrics:           {company: [report_metrics]}
+  read:artifact:          {company: [artifact_get]}
+  read:vector_archive:    {company: [artifact_get, gate_run_rules]}
+  read:license_meta:      {company: [artifact_get]}
+  read:cost_ledger:       {company: [report_metrics]}
+  read:revenue_ledger:    {company: [report_metrics]}
+  read:audit_log:         {company: [report_metrics]}
+  read:task_events:       {company: [task_list]}
+  read:logs:              {company: [report_metrics]}
+  read:permissions:       {company: [report_metrics]}
+  read:opportunity_cards: {company: [opportunity_card_list]}
+  read:backlog:           {company: [task_list]}
+  read:golden_set:        {builtin: [Read]}
+  # ── read (외부 = 비신뢰 입력) ──
+  read:web:               {builtin: [WebSearch, WebFetch]}
+  read:serp:              {builtin: [WebSearch, WebFetch]}
+  read:google_trends:     {builtin: [WebSearch, WebFetch]}
+  read:naver_datalab:     {builtin: [WebSearch, WebFetch]}
+  read:keyword_tools:     {builtin: [WebSearch, WebFetch]}
+  read:youtube_api:       {builtin: [WebSearch, WebFetch]}
+  read:cpa_networks:      {builtin: [WebSearch, WebFetch]}
+  read:comments:          {builtin: [WebFetch]}
+  read:platform_alerts:   {builtin: [WebFetch], company: [report_metrics]}
+  read:search_console:    {company: [report_metrics]}
+  read:analytics:         {company: [report_metrics]}
+  read:revenue_dashboards: {company: [report_metrics]}
+  # ── write (내부 기록) ──
+  write:artifact:         {company: [artifact_save]}
+  write:review:           {company: [review_record, gate_run_rules]}
+  write:approval_request: {company: [approval_request]}
+  write:approval:         {company: [approval_request, task_list]}
+  write:incident:         {company: [incident_open]}
+  write:plan:             {company: [task_create, record_note]}
+  write:backlog:          {company: [task_create]}
+  write:ledger_request:   {company: [record_note]}
+  write:retry:            {company: [task_request_transition]}
+  write:model_fallback:   {company: [record_note]}
+  write:publish_package:  {company: [package_export]}
+  write:budget_stop:      {company: [budget_stop]}
+  write:goals:            {company: [record_note]}
+  write:report:           {company: [record_note, report_metrics]}
+  write:scorecard:        {company: [record_note]}
+  write:decision_log:     {company: [record_note]}
+  write:knowledge_base:   {company: [record_note]}
+  write:experiment:       {company: [record_note]}
+  write:eval_report:      {company: [record_note]}
+  write:audit_report:     {company: [record_note]}
+  write:schedule:         {company: [record_note]}
+  write:production_calendar: {company: [record_note]}
+  write:revenue_plan:     {company: [record_note]}
+  write:revenue_ledger:   {company: [record_note]}
+  write:reply_draft:      {company: [record_note]}
+  write:post_draft:       {company: [artifact_save]}
+  write:sitemap:          {company: [record_note]}
+  write:form_config:      {company: [record_note]}
+  write:license_meta:     {company: [artifact_save]}
+  write:opportunity_card: {company: [opportunity_card_save]}
+  write:sop_change_request:     {company: [change_request]}
+  write:agent_registry_request: {company: [change_request]}
+  write:brand_guide_request:    {company: [change_request]}
+  write:token_revoke_request:   {company: [change_request]}
+  write:git_pr:                 {company: [change_request]}
+  # ── publish / spend (결재 토큰·예산 필요) ──
+  publish:messenger_ceo:                    {company: [notify_ceo]}
+  publish:blog_api_after_approval:          {company: [publish_content]}
+  publish:site_after_approval:              {company: [publish_content]}
+  publish:youtube_api_after_approval:       {company: [publish_content]}
+  publish:social_official_api_after_approval: {company: [publish_content]}
+  spend:image_gen: {company: [media_generate]}
+  spend:tts:       {company: [media_generate]}
+  spend:video_gen: {company: [media_generate]}
