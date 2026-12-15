@@ -93,7 +93,7 @@ agents:
   - {id: AFF.RANKING, name: Offer Ranking Agent, team: affiliate, reports_to: AFF.OFFER, origin: original, phase: 2, tier: L, approval: R0, tools: [read:revenue_ledger], kpi: [ranking_vs_actual_epc]}
   - {id: AFF.LANDING, name: Landing Page Agent, team: affiliate, reports_to: AFF.OFFER, origin: original, phase: 3, tier: M, approval: R2, tools: [write:artifact, publish:site_after_approval], kpi: [conversion_rate]}
   - {id: AFF.CONVERSION, name: Conversion Agent, team: affiliate, reports_to: AFF.OFFER, origin: original, phase: 3, tier: M, approval: R2, tools: [read:analytics], kpi: [conversion_uplift]}
-  - {id: AFF.OFFERCAPTURE, name: Lead Capture Agent, team: affiliate, reports_to: AFF.OFFER, origin: new, phase: 3, tier: L, approval: R3, tools: [write:form_config], kpi: [leads, consent_rate==1.0]}
+  - {id: AFF.LEADCAPTURE, name: Lead Capture Agent, team: affiliate, reports_to: AFF.OFFER, origin: new, phase: 3, tier: L, approval: R3, tools: [write:form_config], kpi: [leads, consent_rate==1.0]}
 
   # ── Analytics Team ──────────────────────────────────────────────
   - {id: ANA.REVENUE, name: Revenue Analytics Agent, team: analytics, reports_to: CEO.COS, origin: original, phase: 1, tier: L, approval: R0, tools: [read:revenue_ledger, read:cost_ledger], kpi: [content_pnl_coverage==1.0]}
